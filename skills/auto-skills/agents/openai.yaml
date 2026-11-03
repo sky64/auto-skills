@@ -1,0 +1,4 @@
+interface:
+  display_name: "Auto-skills"
+  short_description: "Link only the skills each repo's stack needs, at session start"
+  default_prompt: "Use $auto-skills to set up per-repo skill linking for my agents and preview it on my projects folder."

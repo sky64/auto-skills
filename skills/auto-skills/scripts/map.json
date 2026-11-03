@@ -1,0 +1,775 @@
+{
+  "_doc": "Stack -> skills/agents/rules from the first library in `source` that exists. A stack fires when ANY of its when-signals match. To customise, copy this file to ~/.agents/auto-skills/map.json (or $AUTO_SKILLS_HOME/map.json) and edit the copy. Names missing from the library are skipped. Format: references/map-format.md.",
+  "source": [
+    "${CLAUDE_CONFIG_DIR}/plugins/marketplaces/ecc",
+    "${AUTO_SKILLS_HOME}/library/ecc"
+  ],
+  "shared_skills": true,
+  "ignore": [
+    "**/skills/**",
+    "**/docs/**",
+    "**/*template*/**",
+    "**/examples/**",
+    "**/fixtures/**",
+    "**/vendor/**",
+    "**/third_party/**",
+    "**/node_modules/**"
+  ],
+  "ext_min": 3,
+  "baseline": {
+    "skills": [],
+    "agents": [],
+    "rules": []
+  },
+  "stacks": [
+    {
+      "id": "typescript",
+      "when": {
+        "glob": [
+          "tsconfig*.json"
+        ],
+        "ext": [
+          ".ts",
+          ".tsx"
+        ]
+      },
+      "skills": [
+        "typescript-patterns"
+      ],
+      "agents": [
+        "typescript-reviewer"
+      ],
+      "rules": [
+        "typescript"
+      ]
+    },
+    {
+      "id": "node",
+      "when": {
+        "glob": [
+          "package.json"
+        ]
+      },
+      "rules": [
+        "typescript"
+      ]
+    },
+    {
+      "id": "bun",
+      "when": {
+        "glob": [
+          "bun.lock",
+          "bun.lockb"
+        ],
+        "npm": [
+          "bun-types",
+          "@types/bun"
+        ]
+      },
+      "skills": [
+        "bun-runtime"
+      ]
+    },
+    {
+      "id": "react",
+      "when": {
+        "npm": [
+          "react"
+        ]
+      },
+      "skills": [
+        "react-patterns",
+        "react-testing",
+        "react-performance",
+        "frontend-patterns"
+      ],
+      "agents": [
+        "react-reviewer"
+      ],
+      "rules": [
+        "react",
+        "web"
+      ]
+    },
+    {
+      "id": "react-native",
+      "when": {
+        "npm": [
+          "react-native",
+          "expo"
+        ]
+      },
+      "skills": [
+        "react-native-patterns"
+      ],
+      "rules": [
+        "react-native"
+      ]
+    },
+    {
+      "id": "nextjs",
+      "when": {
+        "npm": [
+          "next"
+        ]
+      },
+      "skills": [
+        "nextjs-turbopack"
+      ]
+    },
+    {
+      "id": "vue",
+      "when": {
+        "npm": [
+          "vue"
+        ]
+      },
+      "skills": [
+        "vue-patterns",
+        "frontend-patterns"
+      ],
+      "agents": [
+        "vue-reviewer"
+      ],
+      "rules": [
+        "vue",
+        "web"
+      ]
+    },
+    {
+      "id": "nuxt",
+      "when": {
+        "npm": [
+          "nuxt"
+        ]
+      },
+      "skills": [
+        "nuxt4-patterns"
+      ],
+      "rules": [
+        "nuxt"
+      ]
+    },
+    {
+      "id": "angular",
+      "when": {
+        "npm": [
+          "@angular/core"
+        ]
+      },
+      "skills": [
+        "angular-developer",
+        "frontend-patterns"
+      ],
+      "rules": [
+        "angular",
+        "web"
+      ]
+    },
+    {
+      "id": "svelte",
+      "when": {
+        "npm": [
+          "svelte"
+        ]
+      },
+      "skills": [
+        "frontend-patterns"
+      ],
+      "rules": [
+        "web"
+      ]
+    },
+    {
+      "id": "vite",
+      "when": {
+        "npm": [
+          "vite"
+        ]
+      },
+      "skills": [
+        "vite-patterns"
+      ]
+    },
+    {
+      "id": "nestjs",
+      "when": {
+        "npm": [
+          "@nestjs/core"
+        ]
+      },
+      "skills": [
+        "nestjs-patterns",
+        "backend-patterns",
+        "api-design"
+      ]
+    },
+    {
+      "id": "node-backend",
+      "when": {
+        "npm": [
+          "express",
+          "fastify",
+          "hono",
+          "koa"
+        ]
+      },
+      "skills": [
+        "backend-patterns",
+        "api-design"
+      ]
+    },
+    {
+      "id": "prisma",
+      "when": {
+        "npm": [
+          "prisma",
+          "@prisma/client"
+        ],
+        "glob": [
+          "**/schema.prisma"
+        ]
+      },
+      "skills": [
+        "prisma-patterns",
+        "database-migrations"
+      ],
+      "agents": [
+        "database-reviewer"
+      ]
+    },
+    {
+      "id": "playwright",
+      "when": {
+        "npm": [
+          "@playwright/test"
+        ],
+        "glob": [
+          "playwright.config.*"
+        ]
+      },
+      "skills": [
+        "e2e-testing"
+      ],
+      "agents": [
+        "e2e-runner"
+      ]
+    },
+    {
+      "id": "python",
+      "when": {
+        "glob": [
+          "pyproject.toml",
+          "requirements*.txt",
+          "setup.py",
+          "Pipfile"
+        ],
+        "ext": [
+          ".py"
+        ]
+      },
+      "skills": [
+        "python-patterns",
+        "python-testing"
+      ],
+      "agents": [
+        "python-reviewer"
+      ],
+      "rules": [
+        "python"
+      ]
+    },
+    {
+      "id": "django",
+      "when": {
+        "py": [
+          "django"
+        ]
+      },
+      "skills": [
+        "django-patterns",
+        "django-security",
+        "django-tdd"
+      ],
+      "agents": [
+        "django-reviewer"
+      ]
+    },
+    {
+      "id": "fastapi",
+      "when": {
+        "py": [
+          "fastapi"
+        ]
+      },
+      "skills": [
+        "fastapi-patterns",
+        "api-design"
+      ],
+      "agents": [
+        "fastapi-reviewer"
+      ]
+    },
+    {
+      "id": "pytorch",
+      "when": {
+        "py": [
+          "torch"
+        ]
+      },
+      "skills": [
+        "pytorch-patterns"
+      ],
+      "agents": [
+        "pytorch-build-resolver"
+      ]
+    },
+    {
+      "id": "rust",
+      "when": {
+        "glob": [
+          "Cargo.toml"
+        ]
+      },
+      "skills": [
+        "rust-patterns",
+        "rust-testing"
+      ],
+      "agents": [
+        "rust-reviewer",
+        "rust-build-resolver"
+      ],
+      "rules": [
+        "rust"
+      ]
+    },
+    {
+      "id": "go",
+      "when": {
+        "glob": [
+          "go.mod"
+        ]
+      },
+      "skills": [
+        "golang-patterns",
+        "golang-testing"
+      ],
+      "agents": [
+        "go-reviewer",
+        "go-build-resolver"
+      ],
+      "rules": [
+        "golang"
+      ]
+    },
+    {
+      "id": "java",
+      "when": {
+        "glob": [
+          "pom.xml"
+        ],
+        "ext": [
+          ".java"
+        ]
+      },
+      "skills": [
+        "java-coding-standards"
+      ],
+      "agents": [
+        "java-reviewer",
+        "java-build-resolver"
+      ],
+      "rules": [
+        "java"
+      ]
+    },
+    {
+      "id": "springboot",
+      "when": {
+        "text": {
+          "files": [
+            "pom.xml",
+            "build.gradle",
+            "build.gradle.kts"
+          ],
+          "any": [
+            "spring-boot"
+          ]
+        }
+      },
+      "skills": [
+        "springboot-patterns",
+        "springboot-security",
+        "springboot-tdd"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "when": {
+        "ext": [
+          ".kt"
+        ]
+      },
+      "skills": [
+        "kotlin-patterns",
+        "kotlin-testing",
+        "kotlin-coroutines-flows"
+      ],
+      "agents": [
+        "kotlin-reviewer",
+        "kotlin-build-resolver"
+      ],
+      "rules": [
+        "kotlin"
+      ]
+    },
+    {
+      "id": "swift",
+      "when": {
+        "glob": [
+          "Package.swift",
+          "*.xcodeproj/*"
+        ],
+        "ext": [
+          ".swift"
+        ]
+      },
+      "skills": [
+        "swiftui-patterns",
+        "swift-concurrency-6-2"
+      ],
+      "agents": [
+        "swift-reviewer",
+        "swift-build-resolver"
+      ],
+      "rules": [
+        "swift"
+      ]
+    },
+    {
+      "id": "flutter",
+      "when": {
+        "glob": [
+          "pubspec.yaml"
+        ]
+      },
+      "skills": [
+        "dart-flutter-patterns",
+        "flutter-dart-code-review"
+      ],
+      "agents": [
+        "flutter-reviewer",
+        "dart-build-resolver"
+      ],
+      "rules": [
+        "dart"
+      ]
+    },
+    {
+      "id": "csharp",
+      "when": {
+        "glob": [
+          "*.csproj",
+          "*.sln"
+        ],
+        "ext": [
+          ".cs"
+        ]
+      },
+      "skills": [
+        "dotnet-patterns",
+        "csharp-testing"
+      ],
+      "agents": [
+        "csharp-reviewer"
+      ],
+      "rules": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "cpp",
+      "when": {
+        "glob": [
+          "CMakeLists.txt"
+        ],
+        "ext": [
+          ".cpp",
+          ".cc",
+          ".hpp"
+        ]
+      },
+      "skills": [
+        "cpp-coding-standards",
+        "cpp-testing"
+      ],
+      "agents": [
+        "cpp-reviewer",
+        "cpp-build-resolver"
+      ],
+      "rules": [
+        "cpp"
+      ]
+    },
+    {
+      "id": "php",
+      "when": {
+        "glob": [
+          "composer.json"
+        ]
+      },
+      "agents": [
+        "php-reviewer"
+      ],
+      "rules": [
+        "php"
+      ]
+    },
+    {
+      "id": "laravel",
+      "when": {
+        "glob": [
+          "artisan"
+        ]
+      },
+      "skills": [
+        "laravel-patterns",
+        "laravel-security",
+        "laravel-tdd"
+      ]
+    },
+    {
+      "id": "ruby",
+      "when": {
+        "glob": [
+          "Gemfile"
+        ]
+      },
+      "agents": [
+        "ruby-reviewer"
+      ],
+      "rules": [
+        "ruby"
+      ]
+    },
+    {
+      "id": "rails",
+      "when": {
+        "text": {
+          "files": [
+            "Gemfile"
+          ],
+          "any": [
+            "rails"
+          ]
+        }
+      },
+      "skills": [
+        "rails-patterns"
+      ]
+    },
+    {
+      "id": "docker",
+      "when": {
+        "glob": [
+          "Dockerfile*",
+          "**/Dockerfile*",
+          "compose*.y*ml",
+          "docker-compose*.y*ml"
+        ]
+      },
+      "skills": [
+        "docker-patterns",
+        "deployment-patterns"
+      ]
+    },
+    {
+      "id": "kubernetes",
+      "when": {
+        "glob": [
+          "**/Chart.yaml",
+          "**/kustomization.yaml"
+        ]
+      },
+      "skills": [
+        "kubernetes-patterns"
+      ]
+    },
+    {
+      "id": "postgres",
+      "when": {
+        "npm": [
+          "pg",
+          "postgres",
+          "@neondatabase/serverless",
+          "@supabase/supabase-js"
+        ],
+        "py": [
+          "psycopg",
+          "psycopg2",
+          "psycopg2-binary",
+          "asyncpg"
+        ],
+        "cargo": [
+          "tokio-postgres",
+          "postgres",
+          "deadpool-postgres"
+        ],
+        "glob": [
+          "supabase/config.toml"
+        ],
+        "text": {
+          "files": [
+            "Cargo.toml"
+          ],
+          "any": [
+            "\"postgres\""
+          ]
+        }
+      },
+      "skills": [
+        "postgres-patterns",
+        "database-migrations"
+      ],
+      "agents": [
+        "database-reviewer"
+      ]
+    },
+    {
+      "id": "mysql",
+      "when": {
+        "npm": [
+          "mysql2"
+        ],
+        "py": [
+          "pymysql",
+          "mysqlclient"
+        ]
+      },
+      "skills": [
+        "mysql-patterns"
+      ]
+    },
+    {
+      "id": "redis",
+      "when": {
+        "npm": [
+          "redis",
+          "ioredis"
+        ],
+        "py": [
+          "redis"
+        ],
+        "cargo": [
+          "redis"
+        ]
+      },
+      "skills": [
+        "redis-patterns"
+      ]
+    },
+    {
+      "id": "clickhouse",
+      "when": {
+        "npm": [
+          "@clickhouse/client"
+        ],
+        "py": [
+          "clickhouse-connect",
+          "clickhouse-driver"
+        ],
+        "cargo": [
+          "clickhouse"
+        ]
+      },
+      "skills": [
+        "clickhouse-io"
+      ]
+    },
+    {
+      "id": "mcp",
+      "when": {
+        "npm": [
+          "@modelcontextprotocol/sdk"
+        ],
+        "py": [
+          "mcp",
+          "fastmcp"
+        ],
+        "cargo": [
+          "rmcp"
+        ]
+      },
+      "skills": [
+        "mcp-server-patterns"
+      ]
+    },
+    {
+      "id": "llm-app",
+      "when": {
+        "npm": [
+          "@anthropic-ai/sdk",
+          "openai",
+          "ai",
+          "@ai-sdk/anthropic",
+          "@ai-sdk/openai"
+        ],
+        "py": [
+          "anthropic",
+          "openai",
+          "litellm"
+        ]
+      },
+      "skills": [
+        "cost-aware-llm-pipeline",
+        "prompt-caching-strategy"
+      ]
+    },
+    {
+      "id": "dsh",
+      "when": {
+        "npm": [
+          "@deepseek-ai/dsh",
+          "@deepseek-ai/dsh-base"
+        ],
+        "glob": [
+          "**/cordis.patch.yml"
+        ]
+      },
+      "skills": [
+        "deepseek-harness-setup"
+      ]
+    },
+    {
+      "id": "prediction-markets",
+      "when": {
+        "glob": [
+          "**/*kalshi*",
+          "**/*polymarket*"
+        ]
+      },
+      "skills": [
+        "prediction-market-risk-review",
+        "prediction-market-oracle-research"
+      ]
+    },
+    {
+      "id": "evm",
+      "when": {
+        "npm": [
+          "ethers",
+          "viem",
+          "hardhat"
+        ],
+        "glob": [
+          "foundry.toml",
+          "hardhat.config.*"
+        ]
+      },
+      "skills": [
+        "evm-token-decimals",
+        "defi-amm-security"
+      ]
+    }
+  ]
+}

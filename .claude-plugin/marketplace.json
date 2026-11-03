@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "auto-skills",
+  "description": "Per-repo skill setup for Claude Code.",
+  "owner": { "name": "sky64" },
+  "plugins": [
+    {
+      "name": "auto-skills",
+      "description": "Scans each repo at session start and sets up the skills, agents and rules its stack needs.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
