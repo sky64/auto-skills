@@ -223,8 +223,15 @@ def repo_root(path):
         return None
     root = Path(out).resolve()
     # A root whose name ends in a line break reads back as its namesake; the root must contain where we asked.
+    # Compared as folders, not spellings: a case-insensitive filesystem may spell the same folder two ways.
     asked = Path(path).resolve()
-    return root if asked == root or root in asked.parents else None
+    for folder in (asked, *asked.parents):
+        try:
+            if os.path.samefile(folder, root):
+                return root
+        except OSError:
+            continue
+    return None
 
 
 def list_files(root, *flags):
