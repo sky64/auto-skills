@@ -83,7 +83,7 @@ skills/auto-skills/          the skill (Agent Skills format)
   agents/openai.yaml         Codex UI metadata
 hooks/hooks.json             Claude Code plugin hooks (session start, after a worktree command)
 .claude-plugin/              Claude Code plugin + marketplace manifests
-tests/                       49 adversarial tests: python3 -I -B -m unittest discover -s tests
+tests/                       50 adversarial tests: python3 -I -B -m unittest discover -s tests
 ```
 
 ## Safety

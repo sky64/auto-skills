@@ -219,7 +219,12 @@ def git(root, *args, timeout=10):
 
 def repo_root(path):
     out = (git(path, "rev-parse", "--show-toplevel") or "").rstrip("\n")  # only git's newline: a path may end in a space
-    return Path(out).resolve() if out else None
+    if not out:
+        return None
+    root = Path(out).resolve()
+    # A root whose name ends in a line break reads back as its namesake; the root must contain where we asked.
+    asked = Path(path).resolve()
+    return root if asked == root or root in asked.parents else None
 
 
 def list_files(root, *flags):
