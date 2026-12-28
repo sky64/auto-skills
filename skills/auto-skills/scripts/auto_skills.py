@@ -217,21 +217,25 @@ def git(root, *args, timeout=10):
     return r.stdout if r.returncode == 0 else None
 
 
-def repo_root(path):
-    out = (git(path, "rev-parse", "--show-toplevel") or "").rstrip("\n")  # only git's newline: a path may end in a space
-    if not out:
+def git_bytes(root, *args):
+    """git's output untouched: text mode would turn a carriage return in a path into a newline."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
         return None
-    root = Path(out).resolve()
-    # A root whose name ends in a line break reads back as its namesake; the root must contain where we asked.
-    # Compared as folders, not spellings: a case-insensitive filesystem may spell the same folder two ways.
-    asked = Path(path).resolve()
-    for folder in (asked, *asked.parents):
-        try:
-            if os.path.samefile(folder, root):
-                return root
-        except OSError:
-            continue
-    return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def git_path(root, *args):
+    """The one path git prints, read as bytes minus git's own newline, so a name ending in a space or a
+    line break comes back exactly and cannot be taken for its namesake."""
+    out = git_bytes(root, *args)
+    return os.fsdecode(out[:-1]) or None if out and out.endswith(b"\n") else None
+
+
+def repo_root(path):
+    out = git_path(path, "rev-parse", "--show-toplevel")
+    return Path(out).resolve() if out else None
 
 
 def list_files(root, *flags):
@@ -1053,13 +1057,13 @@ def run_hook(agent="claude"):
 
 def worktree_paths(root):
     """Yield the worktrees that exist and belong to root's repository, most recently modified first."""
-    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    listing = git(root, "worktree", "list", "--porcelain", "-z")  # -z: a path may hold a newline
+    common = git_path(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    listing = git_bytes(root, "worktree", "list", "--porcelain", "-z")  # -z: a path may hold a newline
     if not common or listing is None:
         return
-    common = os.path.realpath(common.rstrip("\n"))
+    common = os.path.realpath(common)
     found = []
-    for field in listing.split("\0"):
+    for field in os.fsdecode(listing).split("\0"):
         path = field[len("worktree "):] if field.startswith("worktree ") else ""
         try:
             if os.path.isabs(path) and os.path.isdir(path):
@@ -1069,8 +1073,8 @@ def worktree_paths(root):
     for _, path in sorted(found, reverse=True):
         # A registration can outlive its directory, and the path can be reused by another repo.
         # apply() works on repo_root(path), so that has to be this very directory too.
-        own = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
-        if own and os.path.realpath(own.rstrip("\n")) == common and repo_root(path) == Path(path).resolve():
+        own = git_path(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+        if own and os.path.realpath(own) == common and repo_root(path) == Path(path).resolve():
             yield path
 
 

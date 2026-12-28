@@ -654,15 +654,24 @@ class TestWorktreeHook(Base):
         self.assertEqual(self.snapshot(other), before)
         self.assertTrue(self.linked(spaced))
 
-    def test_session_in_repo_named_with_a_line_break_cannot_reach_namesake(self):
-        # git prints the root followed by a newline, so a name ending in one is ambiguous: do nothing.
+    def test_session_in_repo_named_with_a_line_break_stays_in_it(self):
+        # git prints the root followed by a newline; the root is read exactly, not trimmed.
         other = self.other_repo(self.tmp / "proj")
         before = self.snapshot(other)
-        for name in ("proj\n", "proj\r"):
+        for name in ("proj\n", "proj\r", "proj\n\n"):
             odd = self.other_repo(self.tmp / name)
             r = self.worktree_hook(odd)
             self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
             self.assertEqual(self.snapshot(other), before, repr(name))
+            self.assertTrue(self.linked(odd), repr(name))
+
+    def test_nested_repo_named_as_a_line_break_cannot_reach_its_parent(self):
+        for name in ("\n", "\r", ".\n", "..\n"):
+            nested = self.other_repo(self.repo / name)
+            r = self.worktree_hook(nested)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+            self.assertFalse(self.linked(self.repo), repr(name))
+            self.assertTrue(self.linked(nested), repr(name))
 
     def test_budget_alarm_is_not_an_oserror(self):
         # git() and the file helpers swallow OSError; the alarm has to get past them.
