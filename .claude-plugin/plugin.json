@@ -1,6 +1,6 @@
 {
   "name": "auto-skills",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Gives each repo only the skills its stack needs (Claude Code, Codex, pi): scans at session start and links them from a skill library, git-excluded.",
   "author": {
     "name": "sky64"

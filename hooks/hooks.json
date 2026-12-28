@@ -10,6 +10,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*worktree *)",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/auto-skills/scripts/auto_skills.py\"; [ -f \"$f\" ] && python3 -I \"$f\" hook-worktrees; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   }
 }

@@ -572,5 +572,107 @@ class TestRound4(Base):
         self.assertIn("pi.sendMessage", text)
 
 
+class TestWorktreeHook(Base):
+    def setUp(self):
+        super().setUp()
+        self.env.pop("CLAUDE_PROJECT_DIR", None)
+        self.commit_go(self.repo)
+
+    def commit_go(self, repo):
+        (repo / "go.mod").write_text("module x\n")
+        sh("git", "-C", str(repo), "add", "go.mod")
+        sh("git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init")
+
+    def other_repo(self, path):
+        path.mkdir(parents=True)
+        sh("git", "-C", str(path), "init", "-q")
+        self.commit_go(path)
+        return path
+
+    def worktree_hook(self, project_dir=None, stdin="{}"):
+        env = dict(self.env, CLAUDE_PROJECT_DIR=str(project_dir)) if project_dir else self.env
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), "hook-worktrees"], input=stdin, env=env,
+                              capture_output=True, text=True, timeout=60)
+
+    def linked(self, d):
+        return (d / ".claude/skills/golang-patterns").is_symlink()
+
+    def test_new_worktree_is_linked_and_stays_clean(self):
+        wt = self.tmp / "wt"
+        sh("git", "-C", str(self.repo), "worktree", "add", "-q", str(wt))
+        r = self.worktree_hook(self.repo)
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        for d in (self.repo, wt):
+            self.assertTrue(self.linked(d), d)
+            self.assertEqual(sh("git", "-C", str(d), "status", "--porcelain").stdout.strip(), "")
+
+    def test_session_cwd_from_stdin_when_no_project_dir(self):
+        wt = self.tmp / "wt"
+        sh("git", "-C", str(self.repo), "worktree", "add", "-q", str(wt))
+        r = self.worktree_hook(stdin=json.dumps({"cwd": str(wt)}))   # started from the linked worktree
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.linked(wt) and self.linked(self.repo))
+
+    def test_stale_registration_reused_by_another_repo_is_left_alone(self):
+        wt = self.tmp / "wt"
+        sh("git", "-C", str(self.repo), "worktree", "add", "-q", str(wt))
+        shutil.rmtree(wt)                                            # registration stays behind
+        other = self.other_repo(wt)
+        before = self.snapshot(other)
+        r = self.worktree_hook(self.repo)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.snapshot(other), before)
+        self.assertTrue(self.linked(self.repo))
+
+    def test_newline_in_worktree_path_cannot_name_another_repo(self):
+        other = self.other_repo(self.tmp / "other")
+        before = self.snapshot(other)
+        evil = self.tmp / f"evil\nworktree {other}"
+        r = sh("git", "-C", str(self.repo), "worktree", "add", "-q", str(evil))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.worktree_hook(self.repo)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.snapshot(other), before)
+        self.assertTrue(self.linked(evil))                           # the real worktree is still handled
+
+    def test_trailing_space_path_cannot_reach_its_namesake(self):
+        other = self.other_repo(self.tmp / "proj")
+        before = self.snapshot(other)
+        r = sh("git", "-C", str(self.repo), "worktree", "add", "-q", "-b", "spaced", str(self.tmp / "proj "))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.worktree_hook(self.repo)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.snapshot(other), before)
+        self.assertTrue(self.linked(self.repo))
+
+    def test_session_in_trailing_space_repo_stays_in_it(self):
+        other = self.other_repo(self.tmp / "proj")
+        spaced = self.other_repo(self.tmp / "proj ")
+        before = self.snapshot(other)
+        r = self.worktree_hook(spaced)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.snapshot(other), before)
+        self.assertTrue(self.linked(spaced))
+
+    def test_budget_alarm_is_not_an_oserror(self):
+        # git() and the file helpers swallow OSError; the alarm has to get past them.
+        src = SCRIPT.read_text()
+        self.assertIn("class OverBudget(Exception)", src)
+        self.assertNotIn("raise TimeoutError", src)
+
+    def test_outside_a_repository_is_a_quiet_no_op(self):
+        plain = self.tmp / "plain"
+        plain.mkdir()
+        r = self.worktree_hook(plain)
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def test_plugin_runs_it_after_worktree_commands(self):
+        hooks = json.loads((SCRIPT.parents[3] / "hooks/hooks.json").read_text())["hooks"]["PostToolUse"]
+        entry = [h for g in hooks if g.get("matcher") == "Bash" for h in g["hooks"]]
+        self.assertEqual(len(entry), 1)
+        self.assertIn("hook-worktrees", entry[0]["command"])
+        self.assertEqual(entry[0]["if"], "Bash(*worktree *)")
+
+
 if __name__ == "__main__":
     unittest.main()

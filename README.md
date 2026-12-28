@@ -11,6 +11,11 @@ skills from a large skill library into the repo:
 - `.claude/skills/` for Claude Code;
 - plus Claude-only subagents and path-scoped rules.
 
+With the Claude Code plugin it also links a repo's worktrees right after a
+session creates one (`git worktree add`, `orca worktree create`), so a worker
+agent started in a fresh worktree has its skills. `install-hook` alone adds
+only the session-start scan.
+
 When the stack changes it cleans up, removing only what it added. Nothing is
 committed: everything is hidden through the repo's own `.git/info/exclude`.
 
@@ -76,9 +81,9 @@ skills/auto-skills/          the skill (Agent Skills format)
   references/                safety model, map format, troubleshooting
   assets/pi-extension.ts     installed for pi by install-hook
   agents/openai.yaml         Codex UI metadata
-hooks/hooks.json             Claude Code plugin hook
+hooks/hooks.json             Claude Code plugin hooks (session start, after a worktree command)
 .claude-plugin/              Claude Code plugin + marketplace manifests
-tests/                       40 adversarial tests: python3 -I -B -m unittest discover -s tests
+tests/                       49 adversarial tests: python3 -I -B -m unittest discover -s tests
 ```
 
 ## Safety

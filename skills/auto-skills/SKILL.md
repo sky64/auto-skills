@@ -15,7 +15,7 @@ compatibility: >-
   signals) on Linux or macOS. Session-start hooks for Claude Code, Codex and pi;
   other agents use the links once any of those has run.
 metadata:
-  version: "0.7.0"
+  version: "0.7.1"
   author: sky64
   tags: "skills, setup, session-start, hooks, token-budget, ecc, per-project, claude-code, codex, pi"
 ---
@@ -79,6 +79,12 @@ never edits `.gitignore` and never commits. Its record of what it added lives
 outside the repo, in `~/.agents/auto-skills/state/`. It only ever removes what
 it recorded, never your files.
 
+The Claude Code plugin also runs after a shell command that contains `worktree`
+followed by a space (`git worktree add`, `orca worktree create`) and links every
+worktree that belongs to the session's repo. It runs once that command has
+finished, so start another agent in a new worktree with a later command, not
+inside the one that creates it.
+
 New links register from an agent's **next** session, because agents load skills
 at startup. In the session that creates them, the startup message lists the
 `SKILL.md` paths so the agent can read them directly.
@@ -126,6 +132,7 @@ Existing links stay; they're listed in the repo's record under
 | `install-hook [--agent claude\|codex\|pi\|all]` | Add the session-start scan (default: every agent found) |
 | `uninstall-hook [--agent ...]` | Remove it again |
 | `hook [--agent codex\|pi]` | What the installed hooks run; reads the agent's hook JSON on stdin |
+| `hook-worktrees` | What the plugin runs after a worktree command; links every worktree of the session's repo |
 
 **Environment variables:**
 - `AUTO_SKILLS_HOME`: auto-skills' own folder (map, state). Default `~/.agents/auto-skills`.
@@ -136,8 +143,10 @@ Existing links stay; they're listed in the repo's record under
 ## Orca tip
 
 Orca's per-repo **setup script** runs whenever it creates a new worktree, and a
-fresh worktree has none of these links. Add this line to the setup script so
-the agent opened in a new worktree has its skills from the first session:
+fresh worktree has none of these links. Worktrees a Claude Code session creates
+are covered by the plugin's worktree hook (above). For worktrees made in Orca's own UI and
+opened with another agent, add this line to the setup script so the agent has
+its skills from the first session:
 
 ```bash
 S=$(ls "$HOME"/.agents/skills/auto-skills/scripts/auto_skills.py "$HOME"/.claude/plugins/cache/*/auto-skills/*/skills/auto-skills/scripts/auto_skills.py 2>/dev/null | sort -V | tail -1); [ -n "$S" ] && python3 -I "$S" apply . || true
@@ -148,6 +157,9 @@ S=$(ls "$HOME"/.agents/skills/auto-skills/scripts/auto_skills.py "$HOME"/.claude
 - **Session-start hooks** are built for Claude Code, Codex and pi. Other agents
   read the `.agents/skills` links once one of those, or the Orca setup line
   above, has run in the repo.
+- **The worktree hook** comes with the Claude Code plugin only (`install-hook`
+  adds the session-start scan, not this). It covers the repo the session was
+  started in, not a worktree created for some other repo, and needs git 2.36+.
 - **Rules and subagents** are Claude Code formats, so only Claude gets them.
   Other agents get the skills.
 - **Linux and macOS.** On Windows, symlinks need extra privileges.

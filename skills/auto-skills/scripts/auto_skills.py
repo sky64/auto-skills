@@ -21,6 +21,7 @@ Opt a repo out:  mkdir -p .claude && touch .claude/auto-skills.off   (or AUTO_SK
 
 Usage:
   auto_skills.py hook                       # SessionStart; reads hook JSON on stdin
+  auto_skills.py hook-worktrees             # Claude Code PostToolUse; links every worktree of the repo
   auto_skills.py apply  [path] [--dry-run]
   auto_skills.py status [path]              # dry run
   auto_skills.py scan-all <dir> [--apply]   # every git repo directly inside dir
@@ -81,6 +82,10 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 RULE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.md$")
 KINDS = ("skills", "shared", "agents", "rules")
 LINK_KINDS = ("skills", "shared", "agents")  # shared = .agents/skills, read by Codex, pi, Cursor, Gemini, ...
+
+
+class OverBudget(Exception):
+    """Raised by a hook's alarm. Not an OSError, so the handlers around file and git calls let it through."""
 
 
 class Unsafe(Exception):
@@ -213,8 +218,8 @@ def git(root, *args, timeout=10):
 
 
 def repo_root(path):
-    out = git(path, "rev-parse", "--show-toplevel")
-    return Path(out.strip()).resolve() if out and out.strip() else None
+    out = (git(path, "rev-parse", "--show-toplevel") or "").rstrip("\n")  # only git's newline: a path may end in a space
+    return Path(out).resolve() if out else None
 
 
 def list_files(root, *flags):
@@ -994,7 +999,7 @@ def safe_apply(path, dry_run):
 
 def run_hook(agent="claude"):
     def on_alarm(*_):
-        raise TimeoutError("time budget exceeded")
+        raise OverBudget("time budget exceeded")
     if hasattr(signal, "SIGALRM"):
         signal.signal(signal.SIGALRM, on_alarm)
         signal.alarm(HOOK_BUDGET_S)
@@ -1034,11 +1039,66 @@ def run_hook(agent="claude"):
     return 0
 
 
+def worktree_paths(root):
+    """Yield the worktrees that exist and belong to root's repository, most recently modified first."""
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    listing = git(root, "worktree", "list", "--porcelain", "-z")  # -z: a path may hold a newline
+    if not common or listing is None:
+        return
+    common = os.path.realpath(common.rstrip("\n"))
+    found = []
+    for field in listing.split("\0"):
+        path = field[len("worktree "):] if field.startswith("worktree ") else ""
+        try:
+            if os.path.isabs(path) and os.path.isdir(path):
+                found.append((os.stat(path).st_mtime, path))
+        except OSError:
+            continue
+    for _, path in sorted(found, reverse=True):
+        # A registration can outlive its directory, and the path can be reused by another repo.
+        # apply() works on repo_root(path), so that has to be this very directory too.
+        own = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+        if own and os.path.realpath(own.rstrip("\n")) == common and repo_root(path) == Path(path).resolve():
+            yield path
+
+
+def run_worktree_hook():
+    """After a worktree command in Claude Code: link every worktree of the session's repo."""
+    def on_alarm(*_):
+        raise OverBudget("time budget exceeded")
+    if hasattr(signal, "SIGALRM"):
+        signal.signal(signal.SIGALRM, on_alarm)
+        signal.alarm(HOOK_BUDGET_S)
+    try:
+        start = os.environ.get("CLAUDE_PROJECT_DIR")
+        if not start:
+            try:
+                payload = json.loads(sys.stdin.read(1024 * 1024) or "null")
+            except ValueError:
+                payload = None
+            cwd = payload.get("cwd") if isinstance(payload, dict) else None
+            start = cwd if isinstance(cwd, str) and cwd else os.getcwd()
+        root = repo_root(start)
+        for path in worktree_paths(root) if root else ():
+            try:
+                safe_apply(path, False)
+            except OSError as e:  # one bad worktree must not cost the others their links
+                print(f"auto-skills: {path}: {e}", file=sys.stderr)
+    except Exception as e:  # a hook must never break the tool call it follows
+        print(f"auto-skills: {e}", file=sys.stderr)
+    finally:
+        if hasattr(signal, "SIGALRM"):
+            signal.alarm(0)
+    return 0
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "status"
     opt = lambda name: argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
     if cmd == "hook":
         return run_hook(opt("--agent") or "claude")
+    if cmd == "hook-worktrees":
+        return run_worktree_hook()
     if cmd in ("install-hook", "uninstall-hook"):
         want = opt("--agent") or "detected"
         if want == "all":
